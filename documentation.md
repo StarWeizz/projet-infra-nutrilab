@@ -2,15 +2,15 @@
 
 ## Glossaire
 
-| Terme | Définition |
-|-------|-----------|
-| **VM** (Machine Virtuelle) | Un ordinateur simulé à l'intérieur d'un vrai ordinateur. Un hyperviseur (ici VirtualBox) alloue des ressources matérielles (CPU, RAM, disque) à chaque VM. Plusieurs VMs peuvent tourner simultanément sur une seule machine physique, chacune isolée des autres. |
-| **OS** (Système d'exploitation) | Le logiciel de base qui fait fonctionner une machine : Windows, macOS, Linux... Chaque VM a son propre OS indépendant. Ici toutes les VMs tournent sous **Ubuntu Server** (Linux). |
-| **Docker** | Outil de conteneurisation. Un container Docker est une "boîte" isolée qui contient une application et tout ce dont elle a besoin pour fonctionner (code, dépendances, config). Contrairement à une VM, un container partage le noyau Linux de la machine hôte — il est donc beaucoup plus léger et démarre en quelques secondes. |
-| **Container** | Instance en cours d'exécution d'une image Docker. Analogy : l'image est la recette, le container est le plat cuisiné. |
-| **nginx** | Serveur web et reverse proxy. Sert des fichiers statiques (HTML/CSS/JS) et redirige les requêtes vers d'autres services selon l'URL. |
-| **pfSense** | Distribution Linux spécialisée en routage et sécurité réseau. Joue ici le rôle de routeur, pare-feu, serveur DNS et portail captif. |
-| **NAT** (Network Address Translation) | Mécanisme qui traduit les adresses IP. Permet à des machines sur un réseau privé d'accéder à internet via une seule IP publique, et inversement de rediriger le trafic entrant vers la bonne machine interne. |
+| Terme                                 | Définition                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VM** (Machine Virtuelle)            | Un ordinateur simulé à l'intérieur d'un vrai ordinateur. Un hyperviseur (ici VirtualBox) alloue des ressources matérielles (CPU, RAM, disque) à chaque VM. Plusieurs VMs peuvent tourner simultanément sur une seule machine physique, chacune isolée des autres.                                                                |
+| **OS** (Système d'exploitation)       | Le logiciel de base qui fait fonctionner une machine : Windows, macOS, Linux... Chaque VM a son propre OS indépendant. Ici toutes les VMs tournent sous **Ubuntu Server** (Linux).                                                                                                                                               |
+| **Docker**                            | Outil de conteneurisation. Un container Docker est une "boîte" isolée qui contient une application et tout ce dont elle a besoin pour fonctionner (code, dépendances, config). Contrairement à une VM, un container partage le noyau Linux de la machine hôte — il est donc beaucoup plus léger et démarre en quelques secondes. |
+| **Container**                         | Instance en cours d'exécution d'une image Docker. Analogy : l'image est la recette, le container est le plat cuisiné.                                                                                                                                                                                                            |
+| **nginx**                             | Serveur web et reverse proxy. Sert des fichiers statiques (HTML/CSS/JS) et redirige les requêtes vers d'autres services selon l'URL.                                                                                                                                                                                             |
+| **pfSense**                           | Distribution Linux spécialisée en routage et sécurité réseau. Joue ici le rôle de routeur, pare-feu, serveur DNS et portail captif.                                                                                                                                                                                              |
+| **NAT** (Network Address Translation) | Mécanisme qui traduit les adresses IP. Permet à des machines sur un réseau privé d'accéder à internet via une seule IP publique, et inversement de rediriger le trafic entrant vers la bonne machine interne.                                                                                                                    |
 
 ---
 
@@ -26,14 +26,14 @@ Internet (WAN)
         └── LAN/Employés (192.168.10.x) — Machine employé
 ```
 
-| Machine        | IP             | Rôle                          |
-|----------------|----------------|-------------------------------|
-| DMZ            | 10.0.1.10      | Site public (nginx + Docker)  |
-| Backend        | 10.0.2.10      | API Express + site admin      |
-| pfSense DMZ    | 10.0.1.254     | Passerelle réseau DMZ         |
-| pfSense Backend| 10.0.2.254     | Passerelle réseau Backend     |
-| pfSense LAN    | 192.168.10.254 | Passerelle réseau employés    |
-| Employé        | 192.168.10.10  | Accès interne à l'admin       |
+| Machine         | IP             | Rôle                         |
+| --------------- | -------------- | ---------------------------- |
+| DMZ             | 10.0.1.10      | Site public (nginx + Docker) |
+| Backend         | 10.0.2.10      | API Express + site admin     |
+| pfSense DMZ     | 10.0.1.254     | Passerelle réseau DMZ        |
+| pfSense Backend | 10.0.2.254     | Passerelle réseau Backend    |
+| pfSense LAN     | 192.168.10.254 | Passerelle réseau employés   |
+| Employé         | 192.168.10.10  | Accès interne à l'admin      |
 
 ---
 
@@ -41,18 +41,20 @@ Internet (WAN)
 
 **GHCR** (GitHub Container Registry) est le registre d'images Docker intégré à GitHub (`ghcr.io`). Les workflows GitHub Actions buildent et poussent les images dessus, puis Watchtower les récupère automatiquement depuis les VMs.
 
-| Repo                    | Image GHCR                            | Port |
-|-------------------------|---------------------------------------|------|
-| `Nutrilab-site-public`  | `ghcr.io/tdreser/nutrilab-site:latest`  | 80   |
-| `Nutrilab-cote-admin`   | `ghcr.io/tdreser/nutrilab-admin:latest` | 8080 |
-| `Nutrilab-Api`          | `ghcr.io/tdreser/nutrilab-api:latest`   | 3000 |
+| Repo                   | Image GHCR                              | Port |
+| ---------------------- | --------------------------------------- | ---- |
+| `Nutrilab-site-public` | `ghcr.io/tdreser/nutrilab-site:latest`  | 80   |
+| `Nutrilab-cote-admin`  | `ghcr.io/tdreser/nutrilab-admin:latest` | 8080 |
+| `Nutrilab-Api`         | `ghcr.io/tdreser/nutrilab-api:latest`   | 3000 |
 
 ---
 
 ## 1. pfSense — Configuration réseau
 
 ### Interfaces
+
 Créer quatre interfaces dans **Interfaces > Assignments** :
+
 - `WAN` — interface NAT vers l'extérieur
 - `DMZ` — réseau interne `10.0.1.0/24`
 - `BACKEND` — réseau interne `10.0.2.0/24`
@@ -64,69 +66,72 @@ L'objectif est d'appliquer le **principe du moindre privilège** : chaque interf
 
 **Firewall > Rules > WAN**
 
-| Action | Proto | Source | Destination  | Port | Description           |
-|--------|-------|--------|--------------|------|-----------------------|
-| Pass   | TCP   | any    | WAN address  | 443  | HTTPS entrant → DMZ   |
-| Pass   | TCP   | any    | WAN address  | 80   | HTTP entrant → DMZ    |
+| Action | Proto | Source | Destination | Port | Description         |
+| ------ | ----- | ------ | ----------- | ---- | ------------------- |
+| Pass   | TCP   | any    | WAN address | 443  | HTTPS entrant → DMZ |
+| Pass   | TCP   | any    | WAN address | 80   | HTTP entrant → DMZ  |
 
 > Ces règles sont complétées automatiquement par pfSense lors de la création des NAT Port Forwards (règles NAT vers `10.0.1.10`).
 
 **Firewall > Rules > LAN (Employés)**
 
-| Action | Proto | Source  | Destination  | Port     | Description                        |
-|--------|-------|---------|--------------|----------|------------------------------------|
-| Pass   | any   | LAN net | LAN address  | any      | LAN → pfSense (DNS, portail captif, ICMP) |
-| Pass   | TCP   | LAN net | any          | 80, 443  | LAN → Internet                     |
-| Pass   | TCP   | LAN net | 10.0.2.10    | 443      | LAN → Admin + Portainer HTTPS      |
-| Pass   | TCP   | LAN net | 10.0.1.10    | 80, 443  | LAN → Site public DMZ              |
-| Pass   | TCP   | LAN net | 10.0.2.10    | 8080     | LAN → Admin HTTP                   |
+| Action | Proto | Source  | Destination | Port    | Description                               |
+| ------ | ----- | ------- | ----------- | ------- | ----------------------------------------- |
+| Pass   | any   | LAN net | LAN address | any     | LAN → pfSense (DNS, portail captif, ICMP) |
+| Pass   | TCP   | LAN net | any         | 80, 443 | LAN → Internet                            |
+| Pass   | TCP   | LAN net | 10.0.2.10   | 443     | LAN → Admin + Portainer HTTPS             |
+| Pass   | TCP   | LAN net | 10.0.1.10   | 80, 443 | LAN → Site public DMZ                     |
+| Pass   | TCP   | LAN net | 10.0.2.10   | 8080    | LAN → Admin HTTP                          |
 
 > La règle **LAN → pfSense** doit être en **première position**. Elle est indispensable pour que le DNS (UDP 53), le portail captif et les pings vers la passerelle fonctionnent.
 
 **Firewall > Rules > DMZ**
 
-| Action | Proto | Source  | Destination | Port     | Description                    |
-|--------|-------|---------|-------------|----------|--------------------------------|
-| Pass   | TCP   | DMZ net | any         | 80, 443  | DMZ → Internet (Docker pull)   |
-| Pass   | TCP   | DMZ net | 10.0.2.10   | 3000     | DMZ → API Backend              |
+| Action | Proto | Source  | Destination | Port    | Description                  |
+| ------ | ----- | ------- | ----------- | ------- | ---------------------------- |
+| Pass   | TCP   | DMZ net | any         | 80, 443 | DMZ → Internet (Docker pull) |
+| Pass   | TCP   | DMZ net | 10.0.2.10   | 3000    | DMZ → API Backend            |
 
 **Firewall > Rules > BACKEND**
 
-| Action | Proto | Source      | Destination | Port     | Description                       |
-|--------|-------|-------------|-------------|----------|-----------------------------------|
-| Pass   | TCP   | BACKEND net | any         | 80, 443  | BACKEND → Internet (Docker pull)  |
+| Action | Proto | Source      | Destination | Port    | Description                      |
+| ------ | ----- | ----------- | ----------- | ------- | -------------------------------- |
+| Pass   | TCP   | BACKEND net | any         | 80, 443 | BACKEND → Internet (Docker pull) |
 
 ### NAT — Port Forward (accès site public depuis Internet)
 
 **Firewall > NAT > Port Forward** — ajouter deux règles :
 
 | Interface | Proto | Dest. Port | Redirect IP | Redirect Port | Description |
-|-----------|-------|------------|-------------|---------------|-------------|
-| WAN | TCP | 80 | `10.0.1.10` | 80 | HTTP → DMZ |
-| WAN | TCP | 443 | `10.0.1.10` | 443 | HTTPS → DMZ |
+| --------- | ----- | ---------- | ----------- | ------------- | ----------- |
+| WAN       | TCP   | 80         | `10.0.1.10` | 80            | HTTP → DMZ  |
+| WAN       | TCP   | 443        | `10.0.1.10` | 443           | HTTPS → DMZ |
 
 ### NAT Outbound — Hairpin NAT (accès depuis le réseau WAN)
 
 Sans cette règle, les clients sur le même réseau que pfSense WAN (172.20.10.x) ne peuvent pas accéder au site — la réponse de 10.0.1.10 ne passerait pas par pfSense.
 
 **Firewall > NAT > Outbound** :
+
 1. Passer en mode **Hybrid Outbound NAT**
 2. Ajouter une règle :
 
-| Interface | Proto | Source | Destination | Port    | Translation | Description |
-|-----------|-------|--------|-------------|---------|-------------|-------------|
-| DMZ | TCP | `172.20.10.0/28` | `10.0.1.10` | 80, 443 | Interface address | Hairpin NAT WAN→DMZ |
+| Interface | Proto | Source           | Destination | Port    | Translation       | Description         |
+| --------- | ----- | ---------------- | ----------- | ------- | ----------------- | ------------------- |
+| DMZ       | TCP   | `172.20.10.0/28` | `10.0.1.10` | 80, 443 | Interface address | Hairpin NAT WAN→DMZ |
 
 ### Accès depuis un PC externe (hosts file)
 
 Sur chaque machine qui doit accéder à `nutrilab.ynov` depuis l'extérieur, ajouter dans le fichier `hosts` :
 
 **Linux/Mac** — `/etc/hosts` :
+
 ```
 172.20.10.2   nutrilab.ynov
 ```
 
 **Windows** — `C:\Windows\System32\drivers\etc\hosts` (Notepad en administrateur) :
+
 ```
 172.20.10.2   nutrilab.ynov
 ```
@@ -254,6 +259,7 @@ sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
 ```
 
 Modifier la ligne :
+
 ```
 bind-address = 0.0.0.0
 ```
@@ -368,13 +374,13 @@ Le portail captif est configuré sur pfSense pour intercepter le trafic HTTP du 
 
 **Services > Captive Portal > Add**
 
-| Paramètre | Valeur |
-|-----------|--------|
-| Zone name | `employes` |
-| Interface | LAN |
-| Enable Captive Portal | ✅ |
-| Idle timeout | 480 min |
-| Hard timeout | 480 min |
+| Paramètre                        | Valeur                  |
+| -------------------------------- | ----------------------- |
+| Zone name                        | `employes`              |
+| Interface                        | LAN                     |
+| Enable Captive Portal            | ✅                      |
+| Idle timeout                     | 480 min                 |
+| Hard timeout                     | 480 min                 |
 | After authentication redirect to | `http://10.0.2.10:8080` |
 
 ### Authentification
@@ -386,9 +392,9 @@ Le portail captif est configuré sur pfSense pour intercepter le trafic HTTP du 
 
 **System > User Manager > Add** :
 
-| Champ | Valeur |
-|-------|--------|
-| Username | `margaux.c` |
+| Champ    | Valeur        |
+| -------- | ------------- |
+| Username | `margaux.c`   |
 | Password | `12365478901` |
 
 Puis assigner le privilège de connexion au portail :
@@ -484,20 +490,20 @@ Les deux environnements (**local** et **DMZ**) sont alors visibles dans Portaine
 
 Les URLs suivantes fonctionnent sans achat de domaine, uniquement sur le réseau privé :
 
-| URL | Accessible depuis | Destination |
-|-----|-------------------|-------------|
-| `nutrilab.ynov` | PC hôte + VM employé | Site public (10.0.1.10:80) |
-| `admin.nutrilab.ynov` | VM employé uniquement | Site admin (10.0.2.10:8080) |
-| `portainer.nutrilab.ynov` | VM employé uniquement | Portainer (10.0.2.10:9000) |
+| URL                       | Accessible depuis     | Destination                 |
+| ------------------------- | --------------------- | --------------------------- |
+| `nutrilab.ynov`           | PC hôte + VM employé  | Site public (10.0.1.10:80)  |
+| `admin.nutrilab.ynov`     | VM employé uniquement | Site admin (10.0.2.10:8080) |
+| `portainer.nutrilab.ynov` | VM employé uniquement | Portainer (10.0.2.10:9000)  |
 
 ### pfSense — DNS Resolver (Host Overrides)
 
 **Services > DNS Resolver > Host Overrides > Add** — créer 3 entrées :
 
-| Hostname | Domain | IP |
-|----------|--------|----|
-| `nutrilab` | `ynov` | `10.0.1.10` |
-| `admin` | `nutrilab.ynov` | `10.0.2.10` |
+| Hostname    | Domain          | IP          |
+| ----------- | --------------- | ----------- |
+| `nutrilab`  | `ynov`          | `10.0.1.10` |
+| `admin`     | `nutrilab.ynov` | `10.0.2.10` |
 | `portainer` | `nutrilab.ynov` | `10.0.2.10` |
 
 **Save** puis **Apply Changes**.
@@ -876,14 +882,14 @@ sudo docker compose up -d
 
 **Firewall > NAT > Port Forward > Add** :
 
-| Champ | Valeur |
-|-------|--------|
-| Interface | WAN |
-| Protocol | TCP |
-| Destination port | HTTPS (443) |
-| Redirect target IP | `10.0.1.10` |
-| Redirect target port | HTTPS (443) |
-| NAT Reflection | Enable (NAT + Proxy) |
+| Champ                | Valeur               |
+| -------------------- | -------------------- |
+| Interface            | WAN                  |
+| Protocol             | TCP                  |
+| Destination port     | HTTPS (443)          |
+| Redirect target IP   | `10.0.1.10`          |
+| Redirect target port | HTTPS (443)          |
+| NAT Reflection       | Enable (NAT + Proxy) |
 
 ---
 
@@ -911,6 +917,7 @@ sudo systemctl enable --now fail2ban
 Fail2Ban lit les logs sur le filesystem host. Il faut monter le dossier de logs nginx depuis le container.
 
 **DMZ** — ajouter dans `~/nutrilab-site/docker-compose.yml` :
+
 ```yaml
 services:
   vitrine:
@@ -920,6 +927,7 @@ services:
 ```
 
 **Backend** — ajouter dans `~/nginx-proxy/docker-compose.yml` :
+
 ```yaml
 services:
   nginx-proxy:
@@ -978,6 +986,7 @@ sudo fail2ban-client status nginx-http-auth
 ## 10. CI/CD — GitHub Actions
 
 Chaque repo possède un workflow `.github/workflows/deploy.yml` qui :
+
 1. Se déclenche sur chaque push sur `main`
 2. Build l'image Docker
 3. La pousse sur GHCR (`ghcr.io/tdreser/<nom>:latest`)
@@ -1010,15 +1019,15 @@ Nutrilab-Api/
 
 **Endpoints API :**
 
-| Méthode | Route           | Description              |
-|---------|-----------------|--------------------------|
-| GET     | /products       | Liste tous les produits  |
-| GET     | /products/:id   | Détail d'un produit      |
-| POST    | /products       | Créer un produit         |
-| PUT     | /products/:id   | Modifier un produit      |
-| DELETE  | /products/:id   | Supprimer un produit     |
-| DELETE  | /products       | Vider le catalogue       |
-| GET     | /health         | Vérification état API    |
+| Méthode | Route         | Description             |
+| ------- | ------------- | ----------------------- |
+| GET     | /products     | Liste tous les produits |
+| GET     | /products/:id | Détail d'un produit     |
+| POST    | /products     | Créer un produit        |
+| PUT     | /products/:id | Modifier un produit     |
+| DELETE  | /products/:id | Supprimer un produit    |
+| DELETE  | /products     | Vider le catalogue      |
+| GET     | /health       | Vérification état API   |
 
 ### Nutrilab-site-public / Nutrilab-cote-admin
 
